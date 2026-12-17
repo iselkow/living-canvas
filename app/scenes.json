@@ -1,0 +1,9 @@
+{
+  "ocean": {
+    "title": "Ocean",
+    "background": "water_gradient",
+    "ambient": ["bubbles"],
+    "motions": ["swim", "crawl_bottom", "drift_pulse"],
+    "max_creatures": 20
+  }
+}

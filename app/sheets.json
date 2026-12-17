@@ -1,0 +1,11 @@
+{
+  "fish": {
+    "marker_ids": [0, 1, 2, 3],
+    "page_size_px": [1000, 1300],
+    "mask": "sheets/fish/fish_mask.png",
+    "printable": "sheets/fish/fish.svg",
+    "name_box_px": [200, 1120, 600, 140],
+    "motion": "swim",
+    "masking": "template_mask"
+  }
+}
