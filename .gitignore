@@ -231,3 +231,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# teaching workspace outputs
+learn/exercises/out/
+tests/photos/*

@@ -139,7 +139,7 @@ and 15 fish still move smoothly.
 ## Phase 4: Run on the Pi (about 30 minutes)
 
 1. `scripts/deploy.sh` rsyncs code to `~/living-canvas` on the Pi (never
-   `.venv/` or `data/`), then over SSH runs
+   `.venv/`, `data/`, or the `learn/` teaching workspace), then over SSH runs
    `cd ~/living-canvas && ~/.local/bin/uv sync --frozen --no-dev` and
    `sudo systemctl restart living-canvas`. Use the full uv path: a
    non-interactive SSH session may not have `~/.local/bin` on `PATH`.

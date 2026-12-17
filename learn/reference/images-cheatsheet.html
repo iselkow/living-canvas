@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat sheet: images as arrays</title>
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body class="reference">
+
+<h1>Images as arrays</h1>
+<p class="subtitle">Reference · from <a href="../lessons/0001-images-are-arrays.html">Lesson 1</a></p>
+
+<h2>Shape and indexing</h2>
+<table>
+<tr><th>What</th><th>Value / expression</th><th>Note</th></tr>
+<tr><td>Colour image</td><td><code>(h, w, 3)</code>, <code>uint8</code></td><td>Channels last, order <strong>B, G, R</strong></td></tr>
+<tr><td>Grayscale / mask</td><td><code>(h, w)</code>, <code>uint8</code></td><td>Mask: 255 = keep, 0 = drop</td></tr>
+<tr><td>With alpha</td><td><code>(h, w, 4)</code></td><td>B, G, R, A</td></tr>
+<tr><td>Pixel at (x, y)</td><td><code>img[y, x]</code></td><td>Row first</td></tr>
+<tr><td>Crop</td><td><code>img[y0:y1, x0:x1]</code></td><td>A view; <code>.copy()</code> before editing</td></tr>
+<tr><td>One channel</td><td><code>img[:, :, 2]</code></td><td>Red, as a 2-D grayscale image</td></tr>
+<tr><td>Size args to cv2</td><td><code>(w, h)</code></td><td>e.g. <code>cv2.resize(img, (w, h))</code>, the reverse of <code>shape</code></td></tr>
+</table>
+
+<h2>Values</h2>
+<table>
+<tr><th>Operation</th><th>Behaviour</th></tr>
+<tr><td><code>a + b</code> (numpy, uint8)</td><td>Wraps modulo 256: 250 + 10 → 4</td></tr>
+<tr><td><code>cv2.add(a, b)</code></td><td>Saturates: 250 + 10 → 255</td></tr>
+<tr><td>Safe maths</td><td><code>f = img.astype(np.float32)</code> … <code>np.clip(f, 0, 255).astype(np.uint8)</code></td></tr>
+</table>
+
+<h2>Load and save</h2>
+<pre><code>img = cv2.imread(path)                 # BGR uint8, EXIF rotation applied
+if img is None: ...                    # unreadable/missing/HEIC -> None, no exception
+cv2.imread(path, cv2.IMREAD_GRAYSCALE) # (h, w)
+cv2.imread(path, cv2.IMREAD_UNCHANGED) # keeps alpha; ignores EXIF rotation
+cv2.imwrite("out.png", img)            # format from extension; PNG keeps alpha
+</code></pre>
+
+<h2>Phone-photo gotchas</h2>
+<ul>
+<li><strong>HEIC</strong> → <code>imread</code> returns <code>None</code>. Convert: <code>sips -s format jpeg in.heic --out out.jpg</code>.</li>
+<li><strong>EXIF orientation:</strong> OpenCV rotates by default; <code>IMREAD_IGNORE_ORIENTATION</code> shows the raw stored pixels.</li>
+<li><strong>RGB libraries</strong> (Pillow, browser, matplotlib): convert with <code>cv2.cvtColor(img, cv2.COLOR_BGR2RGB)</code>.</li>
+</ul>
+
+<p class="meta">Sources: <a href="https://docs.opencv.org/4.x/d3/df2/tutorial_py_basic_ops.html">OpenCV Basic Operations</a> ·
+<a href="https://docs.opencv.org/4.x/d4/da8/group__imgcodecs.html">imgcodecs</a> ·
+<a href="https://numpy.org/doc/stable/user/basics.types.html">NumPy data types</a></p>
+
+</body>
+</html>

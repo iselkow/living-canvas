@@ -46,6 +46,8 @@ session knows where things stand.
 - Printable sheets live in `sheets/`, not `templates/` (Flask reserves that).
 - `data/` holds runtime data (uploads, creatures). Never commit it, never deploy
   over it. Keep original photos so pipeline improvements can reprocess them.
+- `learn/` is the teaching workspace (`/teach`): lessons, notes, exercises.
+  Not app code; never deployed.
 - Pipeline failures return a friendly, specific message (e.g. which corner
   marker is missing), never a stack trace.
 
@@ -61,7 +63,7 @@ session knows where things stand.
 - Pipeline check: run on every photo in `tests/photos/`, write cut-outs and a
   contact sheet to `tests/out/` for visual review.
 - Deploy: `scripts/deploy.sh` rsyncs to `$PI_HOST:~/living-canvas` (excluding
-  `data/`, `.venv/`, `.git/`, `tests/out/`, `.scratch/`), runs `uv sync --frozen --no-dev`
+  `data/`, `.venv/`, `.git/`, `tests/out/`, `.scratch/`, `learn/`), runs `uv sync --frozen --no-dev`
   on the Pi, and restarts the `living-canvas` systemd service.
   `PI_HOST` defaults to `<user>@living-canvas.local`.
 

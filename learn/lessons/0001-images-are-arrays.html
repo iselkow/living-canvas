@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lesson 1: An image is just an ndarray</title>
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/quiz.js" defer></script>
+</head>
+<body>
+
+<h1>An image is just an ndarray</h1>
+<p class="subtitle">Lesson 1 · living-canvas Phase 1 · about 30 minutes</p>
+
+<p>Every stage of the living-canvas pipeline takes a numpy array and returns
+another one. The straightened sheet is an array, the
+<a href="../../docs/poc-plan.md">mask</a> is an array, transparency is one
+more channel on an array, and cropping is a slice. Once that sinks in,
+OpenCV becomes a library of fast functions over arrays you already know how to
+use. This lesson covers the four facts you need first.</p>
+
+<h2>1 · Shape is (height, width, channels)</h2>
+
+<p><code>cv2.imread</code> returns an <code>ndarray</code>. A colour photo
+has three axes: <strong>rows, then columns, then channels</strong>.
+So a landscape phone photo 4032 px wide and 3024 px tall has shape
+<code>(3024, 4032, 3)</code>.
+<a href="https://docs.opencv.org/4.x/d3/df2/tutorial_py_basic_ops.html">[OpenCV: Basic Operations]</a></p>
+
+<p>So you index a pixel as <code>img[y, x]</code>, row first. Geometry
+(points, sizes, the corners ArUco returns) goes the other way, as
+<code>(x, y)</code> and <code>(width, height)</code>. For example,
+<code>cv2.resize(img, (w, h))</code> takes width first even though
+<code>img.shape</code> starts with height. Nearly every bug in your first
+pipeline will be this swap.</p>
+
+<pre><code>img.shape          # (3024, 4032, 3)  -> h, w, c
+img[100, 250]      # pixel at x=250, y=100 -> array([b, g, r])
+img[0:500, 0:800]  # a crop: rows 0-499, columns 0-799 (a view, not a copy)
+img[:, :, 0]       # one channel, shape (3024, 4032)</code></pre>
+
+<p>A grayscale image has only two axes, <code>(h, w)</code>. Your fish mask
+will be exactly that: 255 where the fish is, 0 everywhere else.</p>
+
+<h2>2 · dtype is uint8, and uint8 wraps</h2>
+
+<p>Each channel value is an unsigned 8-bit integer from 0 (none) to 255
+(full). numpy's fixed-width integers <a href="https://numpy.org/doc/stable/user/basics.types.html">overflow
+silently</a>, so <code>np.uint8(250) + 10</code> is <code>4</code>, not 260.
+OpenCV's own arithmetic <em>saturates</em> instead: <code>cv2.add</code>
+clips at 255.</p>
+
+<div class="callout warn">
+<strong>Why this matters later:</strong> lighting normalization (Lesson 7)
+divides the image by a blurred copy of itself. You'll convert to
+<code>float32</code>, do the maths, then clip and convert back to
+<code>uint8</code>. If you skip that round trip, you get the garish colours
+you'll produce on purpose in task 4 below.
+</div>
+
+<h2>3 · The channels are B, G, R, not R, G, B</h2>
+
+<p><code>imread</code> defaults to <code>IMREAD_COLOR_BGR</code>, so
+<code>img[y, x]</code> is <code>[blue, green, red]</code>. Pure red reads
+as <code>[0, 0, 255]</code>. This only bites when you cross into the RGB
+world (Pillow, browsers, matplotlib) or choose a conversion constant: you'll
+use <code>cv2.COLOR_BGR2HSV</code>, not <code>RGB2HSV</code>.
+<span class="meta">(Source: <code>print(cv2.imread.__doc__)</code>, your
+installed OpenCV 5.1.)</span></p>
+
+<h2>4 · Phone photos have two traps</h2>
+
+<p><strong>HEIC.</strong> iPhones save HEIC by default, which OpenCV can't
+decode. <code>imread</code> doesn't raise an error. It logs a warning and
+returns <code>None</code>, and the failure shows up a line later as
+<code>'NoneType' object has no attribute 'shape'</code>. Convert first:
+<code>sips -s format jpeg IMG_1234.heic --out tests/photos/first.jpg</code>.
+(The real upload page avoids this, because the browser re-encodes the
+photo as JPEG.)</p>
+
+<p><strong>Orientation.</strong> Phones often store the pixels sideways and
+add an EXIF tag that says "rotate me". <code>imread</code> applies that
+rotation for you unless you pass <code>IMREAD_IGNORE_ORIENTATION</code>
+<a href="https://docs.opencv.org/4.x/d4/da8/group__imgcodecs.html">[imgcodecs]</a>.
+Some other image tools don't, so "the same photo" can have different shapes
+depending on what loaded it.</p>
+
+<h2>Check yourself</h2>
+
+<div class="quiz" data-answer="0">
+<p class="q">A landscape photo is 4032 px wide and 3024 px tall. What is <code>img.shape</code>?</p>
+<div class="options">
+<button>(3024, 4032, 3)</button><button>(4032, 3024, 3)</button><button>(3, 3024, 4032)</button><button>(3, 4032, 3024)</button>
+</div>
+<p class="why">Rows (height), then columns (width), then channels. OpenCV stores channels last ("interleaved"), not first like many ML libraries.</p>
+</div>
+
+<div class="quiz" data-answer="1">
+<p class="q"><code>img[10, 20]</code> is the pixel at…</p>
+<div class="options">
+<button>x = 10, y = 20</button><button>x = 20, y = 10</button><button>x = 10, y = 10</button>
+</div>
+<p class="why">Array indexing is row first: row 10 is y = 10, column 20 is x = 20.</p>
+</div>
+
+<div class="quiz" data-answer="2">
+<p class="q"><code>print(img[0, 0])</code> shows <code>[  0   0 255]</code>. What colour is that pixel?</p>
+<div class="options">
+<button>blue</button><button>black</button><button>red</button><button>green</button>
+</div>
+<p class="why">BGR order: blue 0, green 0, red 255.</p>
+</div>
+
+<div class="quiz" data-answer="1">
+<p class="q">Two uint8 arrays hold 250 and 10. What does numpy's <code>a + b</code> give?</p>
+<div class="options">
+<button>255</button><button>4</button><button>260</button><button>error</button>
+</div>
+<p class="why">numpy wraps modulo 256: 260 − 256 = 4. <code>cv2.add</code> would give 255 (saturation).</p>
+</div>
+
+<h2>Your turn</h2>
+
+<p>Write <code>learn/exercises/01_explore.py</code>. Run it with
+<code>uv run python learn/exercises/01_explore.py</code> and write outputs
+to <code>learn/exercises/out/</code>.</p>
+
+<ol class="tasks">
+<li><strong>Get a photo.</strong> Take a phone photo of something
+colourful, ideally a kid's drawing on paper, and put it in
+<code>tests/photos/</code> (convert from HEIC if needed). Take it in
+<em>portrait</em> orientation; you'll see why in task 5.</li>
+
+<li><strong>Predict, then print.</strong> Before you run anything, write
+your guesses in a comment: <code>shape</code>, <code>dtype</code>, and
+roughly the BGR value of the centre pixel. Then print the real values. Also
+add <code>if img is None: raise SystemExit(...)</code>; the real pipeline
+will need that guard too.</li>
+
+<li><strong>Crop.</strong> Save the top-left quarter as
+<code>quarter.jpg</code> using a single slice expression, computed from
+<code>img.shape</code> (no hard-coded numbers).</li>
+
+<li><strong>Channels.</strong>
+  (a) Save <code>red_only.png</code>: a copy with the blue and green channels
+  set to 0.
+  (b) Save <code>red_channel.png</code>: just <code>img[:, :, 2]</code>,
+  a 2-D array. Before you open it, predict what it looks like. Which parts of
+  your drawing are bright in it, and why?</li>
+
+<li><strong>Break it on purpose.</strong> Save <code>bright_wrong.png</code> =
+<code>img + 100</code>, then <code>bright_right.png</code> computed in a way
+that clips at 255 (two ways work: <code>cv2.add</code> with a full array, or
+a round trip through a wider dtype). Open both and explain the weird colours
+in the wrong one.</li>
+
+<li><strong>Orientation.</strong> Load the photo again with
+<code>cv2.IMREAD_COLOR_BGR | cv2.IMREAD_IGNORE_ORIENTATION</code> and print
+the shape. Does it differ from task 2? If it does, what does that tell you
+about how the phone stored the file?</li>
+</ol>
+
+<div class="callout">
+<strong>Done when:</strong> five images in <code>learn/exercises/out/</code>,
+and you can explain in one sentence each (a) why <code>red_channel.png</code>
+is grayscale and (b) why <code>bright_wrong.png</code> looks the way it
+does. Then tell me in chat. I'll review your script, look at the outputs
+with you, and we'll move on to ArUco markers.
+</div>
+
+<h2>Primary source</h2>
+<p>Read <a href="https://docs.opencv.org/4.x/d3/df2/tutorial_py_basic_ops.html">OpenCV-Python:
+Basic Operations on Images</a> (10 minutes). It covers pixel access, shape,
+ROI slicing and <code>split</code>/<code>merge</code>. Note its advice that
+numpy indexing is faster than <code>cv2.split</code>.</p>
+
+<p class="aside">Stuck, curious, or something doesn't match what you see?
+Ask me in the chat. That's what I'm here for, and "why does it work this
+way" questions are often the most useful ones.</p>
+
+<nav class="lesson-nav">
+<span>Start of course</span>
+<a href="../reference/images-cheatsheet.html">Cheat sheet: images as arrays →</a>
+</nav>
+
+</body>
+</html>
