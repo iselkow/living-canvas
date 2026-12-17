@@ -1,0 +1,20 @@
+[project]
+name = "living-canvas"
+version = "0.1.0"
+description = "Kids' colored-in drawings come alive in an animated scene on the TV."
+requires-python = ">=3.13"
+dependencies = [
+    "flask>=3.1.3",
+    "gunicorn>=27.0.1",
+    "numpy>=2.5.5",
+    "opencv-python-headless>=5.1.0.95",
+    "pillow>=13.0.0",
+]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

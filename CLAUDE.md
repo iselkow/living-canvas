@@ -38,7 +38,7 @@ session knows where things stand.
 
 ## Stack and conventions
 
-- Python 3, Flask, gunicorn, `opencv-python-headless`, numpy, Pillow.
+- Python 3.13 (uv), Flask, gunicorn, `opencv-python-headless`, numpy, Pillow.
 - Frontend: plain HTML/CSS/JS. No frameworks, no build step. Older Google TV
   browsers are slow, so keep the scene light (small PNGs, simple drawing).
 - Use `cv2.aruco.ArucoDetector` (the OpenCV >= 4.7 API). Older tutorials use
@@ -51,12 +51,16 @@ session knows where things stand.
 
 ## Commands
 
-- Setup: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`
-- Run locally: `.venv/bin/flask --app app.server run --host 0.0.0.0 --port 5000`
+- Dependencies are managed with uv: `pyproject.toml` + committed `uv.lock`,
+  Python pinned by `.python-version` (3.13, matching the Pi's Trixie system
+  Python). Add a package with `uv add <pkg>` (dev-only: `uv add --dev <pkg>`).
+- Setup: `uv sync`
+- Run locally: `uv run flask --app app.server run --host 0.0.0.0 --port 5000`
   (open `http://<laptop-ip>:5000` on the phone, same Wi-Fi)
-- Tests: `.venv/bin/pytest`
+- Tests: `uv run pytest`
 - Pipeline check: run on every photo in `tests/photos/`, write cut-outs and a
   contact sheet to `tests/out/` for visual review.
 - Deploy: `scripts/deploy.sh` rsyncs to `$PI_HOST:~/living-canvas` (excluding
-  `data/`, `.venv/`, `.git/`, `tests/out/`) and restarts the `living-canvas`
-  systemd service. `PI_HOST` defaults to `<user>@living-canvas.local`.
+  `data/`, `.venv/`, `.git/`, `tests/out/`), runs `uv sync --frozen --no-dev`
+  on the Pi, and restarts the `living-canvas` systemd service.
+  `PI_HOST` defaults to `<user>@living-canvas.local`.

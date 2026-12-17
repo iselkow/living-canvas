@@ -6,4 +6,4 @@ Phone photo -> Raspberry Pi cuts out the creature -> scene page on the Google TV
 - Plan and progress: `docs/poc-plan.md`
 - Project context for Claude Code: `CLAUDE.md`
 
-Start: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`, then run `claude` in this folder.
+Start: install [uv](https://docs.astral.sh/uv/), run `uv sync`, then run `claude` in this folder.

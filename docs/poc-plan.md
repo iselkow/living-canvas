@@ -29,7 +29,7 @@ the laptop only deploys code to it.
 ## Progress
 
 - [ ] Phase 0: Fresh Pi setup
-- [ ] Dev setup (venv, git, CLAUDE.md reviewed)
+- [ ] Dev setup (uv, git, CLAUDE.md reviewed)
 - [ ] Phase 1: Fish sheet and pipeline
 - [ ] Phase 2: Phone upload page
 - [ ] Phase 3: Ocean scene on the Google TV
@@ -56,10 +56,15 @@ wipes the old card.
 9. Check: `cat /proc/device-tree/model`, `free -h`, `uname -m` (expect
    `aarch64`).
 10. `sudo apt update && sudo apt full-upgrade -y && sudo reboot`
-11. `sudo apt install -y git python3-venv rsync`
-12. Add a DHCP reservation for the Pi in the router.
+11. `sudo apt install -y git rsync curl`
+12. Install uv: `curl -LsSf https://astral.sh/uv/install.sh | sh`, then log
+    out and back in (or `source ~/.local/bin/env`). Check: `uv --version`.
+    uv lands in `~/.local/bin/uv`; it creates the venv itself, so
+    `python3-venv` is not needed.
+13. Add a DHCP reservation for the Pi in the router.
 
-**Done when:** SSH logs in without a password and `uname -m` says `aarch64`.
+**Done when:** SSH logs in without a password, `uname -m` says `aarch64`, and
+`uv --version` works.
 
 ## Phase 1: Fish sheet and pipeline (about 2.5 hours)
 
@@ -133,13 +138,22 @@ and 15 fish still move smoothly.
 
 ## Phase 4: Run on the Pi (about 30 minutes)
 
-1. `scripts/deploy.sh` copies code to `~/living-canvas` on the Pi.
-2. On the Pi: `python3 -m venv .venv && .venv/bin/pip install -r
-   requirements.txt` (if pip starts compiling OpenCV, stop and use
-   `sudo apt install python3-opencv`).
+1. `scripts/deploy.sh` rsyncs code to `~/living-canvas` on the Pi (never
+   `.venv/` or `data/`), then over SSH runs
+   `cd ~/living-canvas && ~/.local/bin/uv sync --frozen --no-dev` and
+   `sudo systemctl restart living-canvas`. Use the full uv path: a
+   non-interactive SSH session may not have `~/.local/bin` on `PATH`.
+2. First time, on the Pi: `cd ~/living-canvas && uv sync --frozen --no-dev`,
+   then check `.venv/bin/python -c "import cv2; print(cv2.__version__)"`.
+   `--frozen` installs exactly what `uv.lock` says (same versions as the
+   laptop); `--no-dev` skips pytest. Every locked package has a prebuilt
+   aarch64 wheel, so nothing should compile; if something does, stop and
+   check `uv.lock` rather than waiting it out.
 3. `deploy/living-canvas.service`: `gunicorn -w 2 -b 0.0.0.0:5000
-   app.server:app` from the venv, `Restart=always`, your user, working dir
-   `~/living-canvas`.
+   app.server:app` via
+   `ExecStart=/home/<user>/living-canvas/.venv/bin/gunicorn ...` (the venv's
+   gunicorn directly, no uv at runtime), `Restart=always`, your user, working
+   dir `~/living-canvas`.
 4. `sudo cp deploy/living-canvas.service /etc/systemd/system/ && sudo
    systemctl enable --now living-canvas`
 5. Logs: `journalctl -u living-canvas -f`
